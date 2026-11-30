@@ -299,6 +299,14 @@ dependencies = [
 
 [[package]]
 org = "ballerina"
+name = "scan"
+version = "1.0.0"
+modules = [
+	{org = "ballerina", packageName = "scan", moduleName = "scan"}
+]
+
+[[package]]
+org = "ballerina"
 name = "sql"
 version = "1.19.0"
 dependencies = [
@@ -398,6 +406,7 @@ dependencies = [
 	{org = "ballerina", name = "crypto"},
 	{org = "ballerina", name = "io"},
 	{org = "ballerina", name = "jballerina.java"},
+	{org = "ballerina", name = "scan"},
 	{org = "ballerina", name = "sql"},
 	{org = "ballerina", name = "test"},
 	{org = "ballerina", name = "time"},
