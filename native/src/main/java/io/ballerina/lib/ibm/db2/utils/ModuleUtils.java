@@ -22,7 +22,7 @@ import io.ballerina.runtime.api.Environment;
 import io.ballerina.runtime.api.Module;
 
 /**
- * Holds the `ballerinax/db2` module, which is needed to create its Ballerina objects from Java.
+ * Holds the `ballerinax/ibm.db2` module, which is needed to create its Ballerina objects from Java.
  *
  * @since 1.0.0
  */

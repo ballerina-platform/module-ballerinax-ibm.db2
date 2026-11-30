@@ -36,7 +36,9 @@ The default runs are also recorded in `results/summary.csv` in the same format a
 
 ## Files of each run
 
-Each run directory under `<operation>/results/runs/` contains:
+A run writes a directory under `<operation>/results/runs/`. These directories are not committed: only `results/summary.csv` and `results/tuning-summary.csv` are kept in the repository, as in the other connectors. The JDK Mission Control pages and heap charts of the four runs above are in the description of [pull request #1](https://github.com/ballerina-platform/module-ballerinax-ibm.db2/pull/1).
+
+Each run directory contains:
 
 | File | Content |
 |---|---|
@@ -48,7 +50,7 @@ Each run directory under `<operation>/results/runs/` contains:
 | `summary-line.csv` | The run in the `summary.csv` format |
 | `docker-stats.csv` | CPU and memory of the service and Db2 containers every 5 seconds |
 | `jvm.txt`, `service.log`, `jmeter.log` | JVM version and limits, service output and JMeter log |
-| `<run>.jfr`, `results.jtl.gz`, `gc.log.gz` | Raw recording, JMeter samples and GC log. These are kept locally and are not committed |
+| `<run>.jfr`, `results.jtl.gz`, `gc.log.gz` | Raw recording, JMeter samples and GC log |
 
 ## Run the tests
 

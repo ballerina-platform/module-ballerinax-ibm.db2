@@ -38,12 +38,14 @@ include ':checkstyle'
 include ':ibm.db2-native'
 include ':ibm.db2-compiler-plugin'
 include ':ibm.db2-ballerina'
+include ':ibm.db2-examples'
 include ':ibm.db2-compiler-plugin-tests'
 
 project(':checkstyle').projectDir = file("build-config${File.separator}checkstyle")
 project(':ibm.db2-native').projectDir = file('native')
 project(':ibm.db2-compiler-plugin').projectDir = file('compiler-plugin')
 project(':ibm.db2-ballerina').projectDir = file('ballerina')
+project(':ibm.db2-examples').projectDir = file('examples')
 project(':ibm.db2-compiler-plugin-tests').projectDir = file('compiler-plugin-tests')
 
 develocity {

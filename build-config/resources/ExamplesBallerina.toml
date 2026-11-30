@@ -2,3 +2,9 @@
 org = "db2"
 name = "@example.name@"
 version = "0.1.0"
+
+# The IBM JCC driver is not bundled with `ballerinax/ibm.db2`; every application adds it itself.
+[[platform.java21.dependency]]
+groupId = "com.ibm.db2"
+artifactId = "jcc"
+version = "@db2.jcc.version@"

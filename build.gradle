@@ -122,6 +122,7 @@ if (tasks.names.contains('build')) {
         dependsOn("${packageName}-native:build")
         dependsOn("${packageName}-compiler-plugin:build")
         dependsOn("${packageName}-ballerina:build")
+        dependsOn("${packageName}-examples:build")
         dependsOn("${packageName}-compiler-plugin-tests:build")
 
     }
@@ -130,6 +131,7 @@ if (tasks.names.contains('build')) {
         dependsOn("${packageName}-native:build")
         dependsOn("${packageName}-compiler-plugin:build")
         dependsOn("${packageName}-ballerina:build")
+        dependsOn("${packageName}-examples:build")
         dependsOn("${packageName}-compiler-plugin-tests:build")
 
     }

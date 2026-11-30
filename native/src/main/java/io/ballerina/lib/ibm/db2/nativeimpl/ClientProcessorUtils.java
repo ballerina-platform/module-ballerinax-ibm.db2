@@ -30,7 +30,6 @@ import io.ballerina.stdlib.sql.utils.ErrorGenerator;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Properties;
 
 /**
  * Creates and closes the Db2 client.
@@ -65,7 +64,6 @@ public final class ClientProcessorUtils {
         properties.put(Constants.DriverProps.ALLOW_NEXT_ON_EXHAUSTED_RESULT_SET, 1L);
 
         String datasourceName = null;
-        Properties poolProperties = null;
         BMap<BString, Object> options =
                 (BMap<BString, Object>) clientConfig.getMapValue(Constants.ClientConfiguration.OPTIONS);
         if (options != null) {
@@ -73,11 +71,6 @@ public final class ClientProcessorUtils {
                 Utils.populateProperties(properties, options);
             } catch (IllegalArgumentException e) {
                 return ErrorGenerator.getSQLApplicationError(e.getMessage());
-            }
-            long loginTimeout = Utils.getTimeoutInSeconds(options.get(Constants.Options.LOGIN_TIMEOUT));
-            if (loginTimeout > 0) {
-                poolProperties = new Properties();
-                poolProperties.setProperty(Constants.POOL_CONNECTION_TIMEOUT, String.valueOf(loginTimeout * 1000));
             }
             if (options.getBooleanValue(Constants.Options.USE_XA_DATASOURCE)) {
                 datasourceName = Constants.DB2_XA_DATASOURCE_NAME;
@@ -101,7 +94,6 @@ public final class ClientProcessorUtils {
                 .setDatasourceName(datasourceName)
                 .setOptions(properties)
                 .setConnectionPool(connectionPool, globalPool)
-                .setPoolProperties(poolProperties)
                 .setMetricsTags(metricsTags);
         // Db2 returns no generated keys for batched statements, so they are only requested for single executions.
         return io.ballerina.stdlib.sql.nativeimpl.ClientProcessor.createClient(client, sqlDatasourceParams,
