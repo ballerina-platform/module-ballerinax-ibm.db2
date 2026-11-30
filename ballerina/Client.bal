@@ -15,7 +15,6 @@
 // under the License.
 
 import ballerina/jballerina.java;
-import ballerina/scan;
 import ballerina/sql;
 
 # IBM Db2 client that enables interaction with Db2 for Linux, UNIX and Windows (LUW), Db2 for z/OS and
@@ -36,12 +35,7 @@ public isolated client class Client {
     # + connectionPool - Connection pool for connection reuse. If not provided, the global connection pool
     #                    (shared by all clients) will be used
     # + return - `sql:Error` if the client creation fails
-    public isolated function init(string host = "localhost", string? user = (),
-            @scan:Suppress {
-                rules: ["ballerina:14"],
-                reason: "The default is nil, which means no password, and not a secret value"
-            }
-            string? password = (),
+    public isolated function init(string host = "localhost", string? user = (), string? password = (),
             string? database = (), int port = 50000, Options? options = (),
             sql:ConnectionPool? connectionPool = ()) returns sql:Error? {
         if database is () || database.trim().length() == 0 {

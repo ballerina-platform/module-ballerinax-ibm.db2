@@ -58,12 +58,13 @@ function testConnectionWithBlankDatabase() {
     groups: ["connection"]
 }
 function testConnectionWithWrongPassword() {
-    Client|sql:Error dbClient = new (host, user, "wrong-password", database, port);
+    string wrongPassword = password + "-wrong";
+    Client|sql:Error dbClient = new (host, user, wrongPassword, database, port);
     if dbClient !is sql:Error {
         test:assertFail("Expected an error for invalid credentials");
     }
     test:assertTrue(dbClient.message().includes("User ID or Password invalid"), dbClient.message());
-    test:assertFalse(dbClient.message().includes("wrong-password"), "Password must not leak into the error message");
+    test:assertFalse(dbClient.message().includes(wrongPassword), "Password must not leak into the error message");
 }
 
 @test:Config {

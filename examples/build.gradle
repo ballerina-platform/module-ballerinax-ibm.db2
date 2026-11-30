@@ -30,6 +30,9 @@ apply plugin: 'java'
 description = 'Ballerina - IBM Db2 Examples'
 
 def ballerinaDist = "${project.rootDir}/target/ballerina-runtime"
+// The driver has to be declared for the platform the connector is built for: Java 25 from Ballerina 2201.14.
+def langVersionParts = project.ballerinaLangVersion.tokenize('.-')
+def examplePlatform = (langVersionParts[1] as int) >= 14 ? 'java25' : 'java21'
 def examples = ["basic-operations", "procedures-and-transactions"]
 
 clean {
@@ -46,6 +49,7 @@ task updateTomlFiles {
             def ballerinaTomlFile = new File("${project.projectDir}/${example}/Ballerina.toml")
             def newConfig = ballerinaTomlFilePlaceHolder.text.replace('@example.name@', example.replace("-", "_"))
             newConfig = newConfig.replace('@db2.jcc.version@', project.db2JccVersion)
+            newConfig = newConfig.replace('@platform@', examplePlatform)
             ballerinaTomlFile.text = newConfig
         }
     }
