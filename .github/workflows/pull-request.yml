@@ -14,3 +14,6 @@ jobs:
     secrets: inherit 
     with:
       additional-windows-test-flags: "-x test"
+      # The example scan resolves ballerinax/ibm.db2 from Ballerina Central, which has no release yet.
+      # TODO: remove this input once 1.0.0 is published.
+      scan-examples: false
