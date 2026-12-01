@@ -29,6 +29,8 @@ import io.ballerina.runtime.api.values.BString;
 import io.ballerina.runtime.api.values.BXml;
 import io.ballerina.stdlib.sql.exception.ConversionError;
 import io.ballerina.stdlib.sql.exception.DataError;
+import io.ballerina.stdlib.sql.exception.TypeMismatchError;
+import io.ballerina.stdlib.sql.exception.UnsupportedTypeError;
 import io.ballerina.stdlib.sql.parameterprocessor.DefaultStatementParameterProcessor;
 
 import java.math.BigDecimal;
@@ -185,7 +187,7 @@ public class Db2StatementParameterProcessor extends DefaultStatementParameterPro
     protected void setTime(PreparedStatement preparedStatement, String sqlType, int index, Object value)
             throws SQLException, DataError {
         if (value instanceof BMap<?, ?> timeOfDay && timeOfDay.containsKey(UTC_OFFSET)) {
-            throw new DataError(TIME_ZONE_ERROR);
+            throw new TypeMismatchError(TIME_ZONE_ERROR);
         }
         if (value instanceof BString text) {
             // The default binds a string with `setString`, which the driver rejects for an INOUT parameter
@@ -265,121 +267,121 @@ public class Db2StatementParameterProcessor extends DefaultStatementParameterPro
     @Override
     protected void setVarcharArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setCharArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setNVarcharArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setBitArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setBooleanArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setIntegerArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setBigIntArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setSmallIntArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setFloatArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setRealArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setDoubleArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setNumericArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setDecimalArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setBinaryArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setVarBinaryArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setDateTimeArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setTimestampArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setDateArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     @Override
     protected void setTimeArray(Connection conn, PreparedStatement preparedStatement, int index, Object value)
             throws DataError {
-        throw new DataError(ARRAY_ERROR);
+        throw new UnsupportedTypeError(ARRAY_ERROR);
     }
 
     /**
