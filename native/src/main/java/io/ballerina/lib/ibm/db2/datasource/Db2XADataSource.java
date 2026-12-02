@@ -20,14 +20,15 @@ package io.ballerina.lib.ibm.db2.datasource;
 
 import com.ibm.db2.jcc.DB2XADataSource;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import javax.sql.ConnectionEvent;
+import javax.sql.ConnectionEventListener;
 import javax.sql.DataSource;
+import javax.sql.PooledConnection;
 import javax.sql.XAConnection;
 
 /**
@@ -49,6 +50,8 @@ import javax.sql.XAConnection;
 public class Db2XADataSource extends DB2XADataSource implements DataSource {
 
     private static final long serialVersionUID = 1L;
+    // Host, optional port and database name. Driver properties that follow the database name (":name=value;") are
+    // matched and ignored: the connector never writes any into the URL, and passes them as data source properties.
     private static final Pattern URL_PATTERN =
             Pattern.compile("^jdbc:db2://(\\[[^\\]]+\\]|[^:/]+)(?::(\\d+))?/([^:;]+)(?::.*)?$");
 
@@ -96,29 +99,42 @@ public class Db2XADataSource extends DB2XADataSource implements DataSource {
         return iface.isInstance(this);
     }
 
+    /**
+     * Returns the logical connection of the XA connection, and closes the physical XA connection when the logical
+     * connection is closed.
+     * <p>
+     * The driver's own connection object is returned, not a wrapper, so {@code unwrap}, {@code isWrapperFor} and
+     * {@code instanceof} checks see the IBM JCC type and no call is intercepted. The driver reports the close through
+     * the standard {@link ConnectionEventListener}. After the close, the connection behaves as any closed JCC
+     * connection: {@code isClosed()} returns {@code true}, {@code isValid()} returns {@code false}, a second
+     * {@code close()} does nothing, and any other call fails with SQLSTATE 08003.
+     */
     private static Connection toConnection(XAConnection xaConnection) throws SQLException {
-        Connection connection;
+        xaConnection.addConnectionEventListener(new PhysicalConnectionCloser());
         try {
-            connection = xaConnection.getConnection();
+            return xaConnection.getConnection();
         } catch (SQLException e) {
             xaConnection.close();
             throw e;
         }
-        return (Connection) Proxy.newProxyInstance(Db2XADataSource.class.getClassLoader(),
-                new Class<?>[]{Connection.class}, (proxy, method, args) -> {
-                    try {
-                        if ("close".equals(method.getName()) && method.getParameterCount() == 0) {
-                            try {
-                                connection.close();
-                            } finally {
-                                xaConnection.close();
-                            }
-                            return null;
-                        }
-                        return method.invoke(connection, args);
-                    } catch (InvocationTargetException e) {
-                        throw e.getCause();
-                    }
-                });
+    }
+
+    private static final class PhysicalConnectionCloser implements ConnectionEventListener {
+
+        @Override
+        public void connectionClosed(ConnectionEvent event) {
+            if (event.getSource() instanceof PooledConnection physicalConnection) {
+                try {
+                    physicalConnection.close();
+                } catch (SQLException e) {
+                    // The logical connection is already closed; there is nothing left to release.
+                }
+            }
+        }
+
+        @Override
+        public void connectionErrorOccurred(ConnectionEvent event) {
+            // Nothing to do here: the pool closes a broken connection, which is reported to connectionClosed.
+        }
     }
 }

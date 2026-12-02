@@ -18,12 +18,19 @@
 
 package io.ballerina.lib.ibm.db2.utils;
 
+import com.ibm.db2.jcc.DB2BaseDataSource;
 import io.ballerina.lib.ibm.db2.Constants;
 import io.ballerina.runtime.api.utils.StringUtils;
 import io.ballerina.runtime.api.values.BDecimal;
 import io.ballerina.runtime.api.values.BMap;
 import io.ballerina.runtime.api.values.BString;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Paths;
 import java.util.Locale;
 
 /**
@@ -32,6 +39,9 @@ import java.util.Locale;
  * @since 1.0.0
  */
 public final class Utils {
+
+    private static final int JKS_MAGIC = 0xFEEDFEED;
+    private static final int JCEKS_MAGIC = 0xCECECECE;
 
     private Utils() {
     }
@@ -54,6 +64,8 @@ public final class Utils {
         if (loginTimeout > 0) {
             properties.put(Constants.DriverProps.LOGIN_TIMEOUT, loginTimeout);
         }
+        // `blockingReadConnectionTimeout` is the socket read timeout (SO_TIMEOUT) of an established connection.
+        // Connecting is bounded by `loginTimeout`; the driver has no separate write timeout.
         long socketTimeout = getTimeoutInSeconds(options.get(Constants.Options.SOCKET_TIMEOUT));
         if (socketTimeout > 0) {
             properties.put(Constants.DriverProps.BLOCKING_READ_TIMEOUT, socketTimeout);
@@ -71,6 +83,11 @@ public final class Utils {
                 (BMap<BString, Object>) options.getMapValue(Constants.Options.PROPERTIES);
         if (extraProperties != null) {
             for (BString key : extraProperties.getKeys()) {
+                if (Constants.DriverProps.ALLOW_NEXT_ON_EXHAUSTED_RESULT_SET.equals(key)) {
+                    // Result streams rely on this property to end without an error, so it cannot be changed.
+                    throw new IllegalArgumentException("The driver property '" + key.getValue()
+                            + "' is set by the client and cannot be changed through 'properties'.");
+                }
                 properties.put(key, extraProperties.get(key));
             }
         }
@@ -88,14 +105,15 @@ public final class Utils {
         return -1;
     }
 
+    // The values of the `securityMechanism` driver property are the constants of the JCC `DB2BaseDataSource`.
     private static short getSecurityMechanismCode(String mechanism) {
         return switch (mechanism) {
-            case "CLEAR_TEXT_PASSWORD" -> 3;
-            case "ENCRYPTED_PASSWORD" -> 7;
-            case "ENCRYPTED_USER_AND_PASSWORD" -> 9;
-            case "KERBEROS" -> 11;
-            case "ENCRYPTED_USER_PASSWORD_AND_DATA" -> 13;
-            case "TLS_CLIENT_CERTIFICATE" -> 18;
+            case "CLEAR_TEXT_PASSWORD" -> DB2BaseDataSource.CLEAR_TEXT_PASSWORD_SECURITY;
+            case "ENCRYPTED_PASSWORD" -> DB2BaseDataSource.ENCRYPTED_PASSWORD_SECURITY;
+            case "ENCRYPTED_USER_AND_PASSWORD" -> DB2BaseDataSource.ENCRYPTED_USER_AND_PASSWORD_SECURITY;
+            case "KERBEROS" -> DB2BaseDataSource.KERBEROS_SECURITY;
+            case "ENCRYPTED_USER_PASSWORD_AND_DATA" -> DB2BaseDataSource.ENCRYPTED_USER_PASSWORD_AND_DATA_SECURITY;
+            case "TLS_CLIENT_CERTIFICATE" -> DB2BaseDataSource.TLS_CLIENT_CERTIFICATE_SECURITY;
             default -> throw new IllegalArgumentException("Unsupported security mechanism: " + mechanism);
         };
     }
@@ -138,11 +156,27 @@ public final class Utils {
                 StringUtils.fromString(verifyHostName ? "BASIC" : "OFF"));
     }
 
-    private static BString getStoreType(String path) {
-        String lowerCasePath = path.toLowerCase(Locale.ROOT);
-        if (lowerCasePath.endsWith(".jks")) {
-            return StringUtils.fromString("JKS");
+    /**
+     * Finds the type of a key store or trust store from the first bytes of the file, so that the file name does not
+     * matter. When the file cannot be read, the type is taken from the file extension and the driver reports the
+     * unreadable file when it opens the connection.
+     */
+    static BString getStoreType(String path) {
+        byte[] header = new byte[4];
+        try (InputStream in = Files.newInputStream(Paths.get(path))) {
+            if (in.readNBytes(header, 0, header.length) == header.length) {
+                int magic = ByteBuffer.wrap(header).getInt();
+                if (magic == JKS_MAGIC) {
+                    return StringUtils.fromString("JKS");
+                }
+                if (magic == JCEKS_MAGIC) {
+                    return StringUtils.fromString("JCEKS");
+                }
+                return StringUtils.fromString("PKCS12");
+            }
+        } catch (IOException | InvalidPathException | SecurityException e) {
+            // Fall back to the file extension below.
         }
-        return StringUtils.fromString("PKCS12");
+        return StringUtils.fromString(path.toLowerCase(Locale.ROOT).endsWith(".jks") ? "JKS" : "PKCS12");
     }
 }

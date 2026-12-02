@@ -24,14 +24,20 @@ import ballerina/sql;
 # + currentSchema - Default schema used to resolve unqualified object names (sets the `CURRENT SCHEMA` special register)
 # + securityMechanism - DRDA security mechanism used to authenticate the user
 # + loginTimeout - Maximum time in seconds to wait for a connection to be established and authenticated
-#                  (0 means no timeout)
+#                  (0 means no timeout). The driver takes whole seconds, so a fraction is rounded up: `0.2` is `1`
 # + socketTimeout - Maximum time in seconds to wait for a reply from the server on an established connection
-#                   (0 means no timeout)
-# + queryTimeout - Maximum time in seconds a statement is allowed to run before it is cancelled (0 means no timeout)
+#                   (0 means no timeout). This is the socket read timeout: it does not limit the time to connect,
+#                   which `loginTimeout` covers, or the time to send a request. A fraction is rounded up to the
+#                   next whole second
+# + queryTimeout - Maximum time in seconds a statement is allowed to run before it is cancelled (0 means no timeout).
+#                  A fraction is rounded up to the next whole second
 # + clientProgramName - Application name reported to the server (visible in `MON_GET_CONNECTION` and `db2 list applications`)
 # + useXADatasource - Enable XA transactions
 # + properties - Additional IBM Data Server Driver for JDBC (JCC) properties, such as client reroute or IAM settings.
-#                These are passed to the driver as-is and override the values derived from the other options
+#                These are passed to the driver as-is and override the values derived from the other options,
+#                including `retrieveMessagesFromServerOnGetMessage`, which the client sets to `true` so that
+#                errors carry the message text of the database. `allowNextOnExhaustedResultSet` is the one
+#                exception: result streams depend on it, so setting it here is an `sql:ApplicationError`
 public type Options record {|
     SecureSocket secureSocket?;
     string currentSchema?;
@@ -46,7 +52,9 @@ public type Options record {|
 
 # SSL/TLS configuration used to connect to a Db2 server.
 #
-# + cert - Truststore holding the certificate of the CA that signed the Db2 server certificate
+# + cert - Truststore holding the certificate of the CA that signed the Db2 server certificate. The store type
+#          (PKCS12, JKS or JCEKS) of this and of `key` is detected from the content of the file, so any file
+#          name can be used
 # + certFile - Path to a PEM or ARM file with the server (or CA) certificate. Used instead of `cert`
 # + key - Keystore holding the client certificate and private key. Required for TLS client certificate authentication
 # + tlsVersion - TLS protocol version to use (e.g., `TLSv1.3`). The JVM default is used when not provided

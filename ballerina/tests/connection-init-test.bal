@@ -14,6 +14,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
+import ballerina/lang.runtime;
 import ballerina/sql;
 import ballerina/test;
 
@@ -209,4 +210,57 @@ function testXADatasourceConnection() returns error? {
     int count = check dbClient->queryRow(`SELECT COUNT(*) FROM BALTEST.EMPLOYEE`);
     test:assertTrue(count >= 5);
     check dbClient.close();
+}
+
+// The pooled connections of an XA client are logical connections of XA connections. Closing the client must
+// also close the physical connections on the server. One connection may remain: `ballerina/sql` opens an XA
+// connection to verify the data source when the client is created and does not close it.
+@test:Config {
+    groups: ["connection", "xa"]
+}
+function testXADatasourcePoolConnectionsAreReleased() returns error? {
+    string programName = "balxarelease";
+    Client monitor = check getClient();
+    Client xaClient = check getClient({useXADatasource: true, clientProgramName: programName},
+            {maxOpenConnections: 3, minIdleConnections: 3});
+    int value = check xaClient->queryRow(`SELECT 1 FROM SYSIBM.SYSDUMMY1`);
+    test:assertEquals(value, 1);
+    int openBefore = 0;
+    foreach int attempt in 0 ..< 20 {
+        openBefore = check countServerConnections(monitor, programName);
+        if openBefore >= 4 {
+            break;
+        }
+        runtime:sleep(0.25);
+    }
+    test:assertTrue(openBefore >= 4, string `expected 3 pooled connections and 1 other, found ${openBefore}`);
+
+    check xaClient.close();
+    int openAfter = openBefore;
+    foreach int attempt in 0 ..< 20 {
+        openAfter = check countServerConnections(monitor, programName);
+        if openAfter <= 1 {
+            break;
+        }
+        runtime:sleep(0.25);
+    }
+    check monitor.close();
+    test:assertTrue(openAfter <= 1,
+            string `${openAfter} physical XA connections were left open after the client was closed`);
+}
+
+isolated function countServerConnections(Client monitor, string programName) returns int|sql:Error {
+    return monitor->queryRow(`SELECT COUNT(*) FROM TABLE(MON_GET_CONNECTION(NULL, -1))
+        WHERE APPLICATION_NAME = ${programName}`);
+}
+
+@test:Config {
+    groups: ["connection"]
+}
+function testClientManagedDriverPropertyIsRejected() {
+    Client|sql:Error dbClient = getClient({properties: {"allowNextOnExhaustedResultSet": 2}});
+    if dbClient !is sql:ApplicationError {
+        test:assertFail("Expected an sql:ApplicationError for a client-managed driver property");
+    }
+    test:assertTrue(dbClient.message().includes("allowNextOnExhaustedResultSet"), dbClient.message());
 }

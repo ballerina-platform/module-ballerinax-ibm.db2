@@ -208,7 +208,7 @@ The URL is `jdbc:db2://db.example.com:50000/SALES` ([§3.4](#34-connection-url) 
 | `currentSchema` | `string` | absent | Schema with which the database resolves unqualified object names. Absent or `""` sets nothing, and the database uses the user ID. |
 | `securityMechanism` | `db2:SecurityMechanism` | absent | How the user is authenticated ([§4.3](#43-security-mechanisms)). Absent sets nothing, and the mechanism is driver-defined. |
 | `loginTimeout` | `decimal` | absent | Maximum time to establish and authenticate one connection. Absent, `0` or a negative value sets nothing, so the driver default applies. |
-| `socketTimeout` | `decimal` | absent | Maximum time to wait for a reply of the database on a connection. Absent, `0` or a negative value sets nothing, so there is no limit. |
+| `socketTimeout` | `decimal` | absent | Maximum time to wait for a reply of the database on a connection (the socket read timeout). It does not bound the time to connect or to send a request. Absent, `0` or a negative value sets nothing, so there is no limit. |
 | `queryTimeout` | `decimal` | absent | Maximum time a statement may run. Absent, `0` or a negative value sets nothing, so there is no limit. |
 | `clientProgramName` | `string` | absent | Application name reported to the database. Absent sets nothing, and the name is driver-defined. |
 | `useXADatasource` | `boolean` | `false` | When `true`, the XA data source class is used ([§4.5](#45-xa-data-source)). |
@@ -245,7 +245,7 @@ The connector does not check that the mechanism fits the other options or the se
     | `clientProgramName` | `clientProgramName` | The value. |
 
 3. A time value greater than `0` is rounded up to the next whole second, the resolution of the driver. For example, `0.2` is set as `1`.
-4. Each entry of `properties` is then set as a driver property with its key and value. An entry whose key is a driver property of rules 1 and 2 replaces the value that rule set.
+4. Each entry of `properties` is then set as a driver property with its key and value. An entry whose key is a driver property of rules 1 and 2 replaces the value that rule set, except `allowNextOnExhaustedResultSet`: an entry with that key makes the initializer return an `sql:ApplicationError`, because result streams depend on the value of rule 1.
 5. The connector gives the pool no property of its own. In particular, `loginTimeout` does not set the time an operation waits for a connection of the pool, which the `connectionTimeout` field of the pool configuration alone sets ([SQL §4.7](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#47-pool-creation)).
 
 ### 4.5. XA data source
@@ -301,10 +301,10 @@ When neither `cert` nor `certFile` is given, the trust store that the driver ver
 2. When `cert` is given, the connector sets `sslTrustStoreLocation` to its `path`, `sslTrustStorePassword` to its `password`, and `sslTrustStoreType` to the store type of rule 5.
 3. When `certFile` is given, the connector sets `sslCertLocation` to it.
 4. When `key` is given, the connector sets `sslKeyStoreLocation`, `sslKeyStorePassword` and `sslKeyStoreType` in the same way as rule 2.
-5. The store type is derived from the end of the `path`, compared without regard to letter case: `JKS` for `.jks`, and `PKCS12` for any other path.
+5. The store type is derived from the first four bytes of the file at `path`: `JKS` for `FE ED FE ED`, `JCEKS` for `CE CE CE CE`, and `PKCS12` for any other content. When the file cannot be read by the initializer, the type is derived from the end of the `path`, compared without regard to letter case: `JKS` for `.jks`, and `PKCS12` for any other path.
 6. When `tlsVersion` is given, the connector sets `sslVersion` to it.
 7. The connector always sets `sslClientHostnameValidation`: to `BASIC` when `verifyHostName` is `true`, and to `OFF` when it is `false`. With `BASIC`, the driver fails the connection unless the host name matches the server certificate.
-8. The trust store, key store and certificate files are read by the driver when a connection is opened, not when the initializer is called.
+8. The trust store, key store and certificate files are loaded by the driver when a connection is opened, not when the initializer is called. The initializer reads only the first four bytes of a store, for rule 5, and does not report a file that it cannot read.
 
 ### 5.4. Errors
 
@@ -631,7 +631,7 @@ The pool metrics of [SQL §16](https://github.com/ballerina-platform/module-ball
 3. When `securityMechanism` is absent, the mechanism is driver-defined, and on a connection without TLS the user ID and the password can be sent in clear text. To protect them, a program gives `secureSocket` or an encrypted member of `db2:SecurityMechanism`. `CLEAR_TEXT_PASSWORD` protects the credentials only together with `secureSocket`.
 4. With `secureSocket`, the server certificate is verified, and the host name is matched against it by default ([§5.3](#53-behaviour) rule 7). `verifyHostName` `false` makes the client accept a certificate that a trusted authority issued for another server.
 5. `host` and `database` are placed in the URL without validation or escaping, so they MUST be trusted input: a value that contains URL syntax can change the server, the database or the driver properties of the connection ([§3.4](#34-connection-url) rule 3).
-6. `properties` is passed to the driver without validation and replaces the properties that the other fields set ([§4.4](#44-driver-properties) rule 4), including the TLS and security mechanism properties.
+6. `properties` is passed to the driver without validation and replaces the properties that the other fields set ([§4.4](#44-driver-properties) rule 4), including the TLS and security mechanism properties. Only `allowNextOnExhaustedResultSet` is rejected.
 7. The store passwords and `password` are passed to the driver; they do not appear in the metric tags ([§11.2](#112-metric-tags)), but `host` and `database` do.
 
 ## References
