@@ -1,0 +1,7 @@
+# Run output (JFR recordings, JMeter samples and dashboards, JMC screenshots, charts, logs): produced locally by
+# tools/run-load-test.sh and not committed. Only results/summary.csv and results/tuning-summary.csv are kept.
+**/results/runs/
+*.jfr
+*.jtl
+*.jtl.gz
+gc.log*

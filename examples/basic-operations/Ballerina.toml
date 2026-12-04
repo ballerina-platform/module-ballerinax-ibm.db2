@@ -1,0 +1,10 @@
+[package]
+org = "db2"
+name = "basic_operations"
+version = "0.1.0"
+
+# The IBM JCC driver is not bundled with `ballerinax/ibm.db2`; every application adds it itself.
+[[platform.java21.dependency]]
+groupId = "com.ibm.db2"
+artifactId = "jcc"
+version = "12.1.5.0"
